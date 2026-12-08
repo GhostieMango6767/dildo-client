@@ -53,7 +53,7 @@ jobs:
             @Override
             public void onInitializeClient() {
                 ModuleManager.INSTANCE.init();
-                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, \"category.dildoclient\"));
+                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.MISC_CATEGORY));
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
                     if (openGui.wasPressed()) client.setScreen(new DildoGUI());
                     EventBus.post(new TickEvent());
