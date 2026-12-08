@@ -5,48 +5,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+    
     - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
         java-version: '21'
         distribution: 'temurin'
-    - name: Generate Everything
+        
+    - name: Generate Files
       run: |
-        mkdir -p src/main/java/com/dildo/client/event/events
-        mkdir -p src/main/java/com/dildo/client/module/modules/movement
-        mkdir -p src/main/java/com/dildo/client/module/modules/player
-        mkdir -p src/main/java/com/dildo/client/module/modules/render
-        mkdir -p src/main/java/com/dildo/client/mixin
-        mkdir -p src/main/java/com/dildo/client/gui
-        mkdir -p src/main/resources
-        cat << 'EOF' > build.gradle
-        plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-        version = "1.0.0"
-        group = "com.dildo"
-        base { archivesName = "dildo-client" }
+        python3 -c "
+        import os
+        
+        files = {
+        'build.gradle': '''plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
+        version = \"1.0.0\"
+        group = \"com.dildo\"
+        base { archivesName = \"dildo-client\" }
         repositories { maven { url = 'https://maven.fabricmc.net/' } }
         dependencies {
-            minecraft "com.mojang:minecraft:1.21.11"
-            mappings "net.fabricmc:yarn:1.21.11+build.6:v2"
-            modImplementation "net.fabricmc:fabric-loader:0.19.3"
-            modImplementation "net.fabricmc.fabric-api:fabric-api:0.141.4+1.21.11"
+            minecraft \"com.mojang:minecraft:1.21.11\"
+            mappings \"net.fabricmc:yarn:1.21.11+build.6:v2\"
+            modImplementation \"net.fabricmc:fabric-loader:0.19.3\"
+            modImplementation \"net.fabricmc.fabric-api:fabric-api:0.141.4+1.21.11\"
         }
-        java { sourceCompatibility = JavaVersion.VERSION_21 }
-        EOF
-        cat << 'EOF' > settings.gradle
-        pluginManagement { repositories { maven { url = 'https://maven.fabricmc.net/' }; gradlePluginPortal() } }
-        rootProject.name = 'dildo-client'
-        EOF
-        cat << 'EOF' > gradle.properties
-        org.gradle.jvmargs=-Xmx4G
-        EOF
-        cat << 'EOF' > gradlew
-        #!/bin/sh
-        exec java -classpath "$0" org.gradle.wrapper.GradleWrapperMain "$@"
-        EOF
-        chmod +x gradlew
-        cat << 'EOF' > src/main/java/com/dildo/client/DildoClient.java
-        package com.dildo.client;
+        java { sourceCompatibility = JavaVersion.VERSION_21 }''',
+        
+        'settings.gradle': '''pluginManagement { repositories { maven { url = 'https://maven.fabricmc.net/' }; gradlePluginPortal() } }
+        rootProject.name = 'dildo-client' ''',
+        
+        'gradle.properties': 'org.gradle.jvmargs=-Xmx4G',
+        
+        'src/main/resources/fabric.mod.json': '{\"schemaVersion\": 1, \"id\": \"dildo-client\", \"version\": \"1.0.0\", \"name\": \"Dildo Client\", \"environment\": \"client\", \"entrypoints\": { \"client\": [\"com.dildo.client.DildoClient\"] }, \"mixins\": [\"dildo-client.mixins.json\"], \"depends\": { \"fabricloader\": \">=0.19.3\", \"minecraft\": \"~1.21.11\", \"java\": \">=21\", \"fabric-api\": \"*\" }}',
+        
+        'src/main/resources/dildo-client.mixins.json': '{\"required\": true, \"package\": \"com.dildo.client.mixin\", \"compatibilityLevel\": \"JAVA_21\", \"client\": [\"ClientPlayerEntityMixin\", \"ChunkOcclusionDataMixin\"], \"injectors\": { \"defaultRequire\": 1 }}',
+        
+        'src/main/java/com/dildo/client/DildoClient.java': '''package com.dildo.client;
         import com.dildo.client.event.EventBus;
         import com.dildo.client.event.events.TickEvent;
         import com.dildo.client.gui.DildoGUI;
@@ -62,41 +56,34 @@ jobs:
             @Override
             public void onInitializeClient() {
                 ModuleManager.INSTANCE.init();
-                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.dildoclient.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.dildoclient"));
+                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, \"category.dildoclient\"));
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
                     if (openGui.wasPressed()) client.setScreen(new DildoGUI());
                     EventBus.post(new TickEvent());
                 });
             }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/event/Event.java
-        package com.dildo.client.event;
-        public abstract class Event {}
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/event/events/TickEvent.java
-        package com.dildo.client.event.events;
-        import com.dildo.client.event.Event;
-        public class TickEvent extends Event {}
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/event/EventBus.java
-        package com.dildo.client.event;
+        }''',
+        
+        'src/main/java/com/dildo/client/event/Event.java': 'package com.dildo.client.event;\npublic abstract class Event {}',
+        
+        'src/main/java/com/dildo/client/event/events/TickEvent.java': 'package com.dildo.client.event.events;\nimport com.dildo.client.event.Event;\npublic class TickEvent extends Event {}',
+        
+        'src/main/java/com/dildo/client/event/EventBus.java': '''package com.dildo.client.event;
         import java.util.*;
         public final class EventBus {
             private static final Map<Class<?>, List<java.util.function.Consumer<? extends Event>>> listeners = new HashMap<>();
             public static <T extends Event> void subscribe(Class<T> eventClass, java.util.function.Consumer<T> listener) {
                 listeners.computeIfAbsent(eventClass, k -> new ArrayList<>()).add(listener);
             }
-            @SuppressWarnings("unchecked")
+            @SuppressWarnings(\"unchecked\")
             public static <T extends Event> T post(T event) {
                 List<java.util.function.Consumer<? extends Event>> list = listeners.get(event.getClass());
                 if (list != null) for (var c : list) ((java.util.function.Consumer<T>) c).accept(event);
                 return event;
             }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/Module.java
-        package com.dildo.client.module;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/Module.java': '''package com.dildo.client.module;
         import net.minecraft.client.MinecraftClient;
         public abstract class Module {
             protected static final MinecraftClient mc = MinecraftClient.getInstance();
@@ -105,14 +92,11 @@ jobs:
             public void toggle() { this.enabled = !this.enabled; if (this.enabled) onEnable(); else onDisable(); }
             public void onEnable() {} public void onDisable() {}
             public String getName() { return name; } public Category getCategory() { return category; } public boolean isEnabled() { return enabled; }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/Category.java
-        package com.dildo.client.module;
-        public enum Category { COMBAT, MOVEMENT, RENDER, PLAYER, MISC }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/ModuleManager.java
-        package com.dildo.client.module;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/Category.java': 'package com.dildo.client.module;\npublic enum Category { COMBAT, MOVEMENT, RENDER, PLAYER, MISC }',
+        
+        'src/main/java/com/dildo/client/module/ModuleManager.java': '''package com.dildo.client.module;
         import com.dildo.client.module.modules.movement.*;
         import com.dildo.client.module.modules.player.*;
         import com.dildo.client.module.modules.render.*;
@@ -126,18 +110,17 @@ jobs:
             }
             private void register(Module m) { modules.add(m); }
             public List<Module> getModules() { return modules; }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/modules/movement/SpearFly.java
-        package com.dildo.client.module.modules.movement;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/modules/movement/SpearFly.java': '''package com.dildo.client.module.modules.movement;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
         import net.minecraft.item.TridentItem; import net.minecraft.util.math.*;
         public class SpearFly extends Module {
-            public SpearFly() { super("SpearFly", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
+            public SpearFly() { super(\"SpearFly\", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() {
                 if (mc.player == null) return;
                 String main = mc.player.getMainHandStack().getName().getString().toLowerCase();
-                if (!(mc.player.getMainHandStack().getItem() instanceof TridentItem) && !main.contains("spear")) return;
+                if (!(mc.player.getMainHandStack().getItem() instanceof TridentItem) && !main.contains(\"spear\")) return;
                 Vec3d look = mc.player.getRotationVector();
                 double h = Math.sqrt(look.x*look.x + look.z*look.z);
                 double vx = look.x, vz = look.z;
@@ -145,58 +128,52 @@ jobs:
                 mc.player.setVelocity(vx, Math.max(mc.player.getVelocity().y, -0.08), vz);
                 mc.player.fallDistance = 0.0f;
             }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/modules/movement/Flight.java
-        package com.dildo.client.module.modules.movement;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/modules/movement/Flight.java': '''package com.dildo.client.module.modules.movement;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
         public class Flight extends Module {
-            public Flight() { super("Flight", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
+            public Flight() { super(\"Flight\", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() {
                 if (mc.player == null) return;
                 mc.player.setVelocity(0, mc.options.jumpKey.isPressed() ? 0.5 : (mc.options.sneakKey.isPressed() ? -0.5 : 0), 0);
                 mc.player.fallDistance = 0.0f;
             }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/modules/movement/BunnyHop.java
-        package com.dildo.client.module.modules.movement;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/modules/movement/BunnyHop.java': '''package com.dildo.client.module.modules.movement;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
         public class BunnyHop extends Module {
-            public BunnyHop() { super("BunnyHop", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
+            public BunnyHop() { super(\"BunnyHop\", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() { if (mc.player != null && mc.player.isOnGround() && mc.options.jumpKey.isPressed()) mc.player.jump(); }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/modules/player/DildoReach.java
-        package com.dildo.client.module.modules.player;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/modules/player/DildoReach.java': '''package com.dildo.client.module.modules.player;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
         import net.minecraft.entity.attribute.*; import net.minecraft.util.Identifier;
         public class DildoReach extends Module {
-            private static final Identifier B = Identifier.of("dildo-client", "reach_block");
-            public DildoReach() { super("Reach", Category.PLAYER); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
+            private static final Identifier B = Identifier.of(\"dildo-client\", \"reach_block\");
+            public DildoReach() { super(\"Reach\", Category.PLAYER); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() {
                 if (mc.player == null) return;
                 var block = mc.player.getAttributeInstance(EntityAttributes.BLOCK_INTERACTION_RANGE);
                 if (block != null && !block.hasModifier(B)) block.addTemporaryModifier(new EntityAttributeModifier(B, 2.0, EntityAttributeModifier.Operation.ADD_VALUE));
             }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/module/modules/render/CustomSky.java
-        package com.dildo.client.module.modules.render;
+        }''',
+        
+        'src/main/java/com/dildo/client/module/modules/render/CustomSky.java': '''package com.dildo.client.module.modules.render;
         import com.dildo.client.module.*;
         public class CustomSky extends Module {
-            public CustomSky() { super("CustomSky", Category.RENDER); }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/mixin/ClientPlayerEntityMixin.java
-        package com.dildo.client.mixin;
+            public CustomSky() { super(\"CustomSky\", Category.RENDER); }
+        }''',
+        
+        'src/main/java/com/dildo/client/mixin/ClientPlayerEntityMixin.java': '''package com.dildo.client.mixin;
         import net.minecraft.client.network.ClientPlayerEntity;
         import org.spongepowered.asm.mixin.Mixin;
         @Mixin(ClientPlayerEntity.class)
-        public class ClientPlayerEntityMixin {}
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/mixin/ChunkOcclusionDataMixin.java
-        package com.dildo.client.mixin;
+        public class ClientPlayerEntityMixin {}''',
+        
+        'src/main/java/com/dildo/client/mixin/ChunkOcclusionDataMixin.java': '''package com.dildo.client.mixin;
         import net.minecraft.client.render.chunk.ChunkOcclusionData;
         import org.spongepowered.asm.mixin.Mixin;
         import org.spongepowered.asm.mixin.injection.At;
@@ -204,21 +181,20 @@ jobs:
         import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         @Mixin(ChunkOcclusionData.class)
         public class ChunkOcclusionDataMixin {
-            @Inject(method = "isVisibleThrough", at = @At("HEAD"), cancellable = true)
+            @Inject(method = \"isVisibleThrough\", at = @At(\"HEAD\"), cancellable = true)
             private void forceVisible(CallbackInfoReturnable<Boolean> cir) { cir.setReturnValue(true); }
-        }
-        EOF
-        cat << 'EOF' > src/main/java/com/dildo/client/gui/DildoGUI.java
-        package com.dildo.client.gui;
+        }''',
+        
+        'src/main/java/com/dildo/client/gui/DildoGUI.java': '''package com.dildo.client.gui;
         import com.dildo.client.module.*; import net.minecraft.client.gui.DrawContext; import net.minecraft.client.gui.screen.Screen; import net.minecraft.text.Text;
         public class DildoGUI extends Screen {
-            public DildoGUI() { super(Text.literal("Dildo Client")); }
+            public DildoGUI() { super(Text.literal(\"Dildo Client\")); }
             @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
                 ctx.fill(0, 0, width, height, 0xC8000000);
                 int x = width / 2 - 200, y = height / 2 - 100;
                 ctx.fill(x, y, x + 400, y + 200, 0xFF14141C);
                 ctx.fill(x, y, x + 400, y + 2, 0xFFFF2D95);
-                ctx.drawCenteredTextWithShadow(textRenderer, "DILDO CLIENT", width / 2, y + 10, 0xFFFF2D95);
+                ctx.drawCenteredTextWithShadow(textRenderer, \"DILDO CLIENT\", width / 2, y + 10, 0xFFFF2D95);
                 int modY = y + 30;
                 for (Module m : ModuleManager.INSTANCE.getModules()) {
                     int color = m.isEnabled() ? 0xFFFF2D95 : 0xFFE8E8F0;
@@ -236,16 +212,21 @@ jobs:
                 return super.mouseClicked(mouseX, mouseY, button);
             }
             @Override public boolean shouldPause() { return false; }
+        }'''
         }
-        EOF
-        cat << 'EOF' > src/main/resources/fabric.mod.json
-        {"schemaVersion": 1, "id": "dildo-client", "version": "1.0.0", "name": "Dildo Client", "environment": "client", "entrypoints": { "client": ["com.dildo.client.DildoClient"] }, "mixins": ["dildo-client.mixins.json"], "depends": { "fabricloader": ">=0.19.3", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }}
-        EOF
-        cat << 'EOF' > src/main/resources/dildo-client.mixins.json
-        {"required": true, "package": "com.dildo.client.mixin", "compatibilityLevel": "JAVA_21", "client": ["ClientPlayerEntityMixin", "ChunkOcclusionDataMixin"], "injectors": { "defaultRequire": 1 }}
-        EOF
-        - name: Build with Gradle
+        
+        for path, content in files.items():
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                f.write(content)
+        "
+        
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v3
+      
+    - name: Build with Gradle
       run: gradle build
+      
     - name: Upload Jar
       uses: actions/upload-artifact@v4
       with:
