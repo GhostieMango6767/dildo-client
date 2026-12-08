@@ -20,7 +20,7 @@ jobs:
 
         cat << 'EOF' > build.gradle
         plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-        version = "11.0.0"
+        version = "12.0.0"
         group = "com.dildo"
         base { archivesName = "dildo-client" }
         repositories { maven { url = 'https://maven.fabricmc.net/' } }
@@ -47,7 +47,7 @@ jobs:
         mkdir -p src/main/resources
 
         cat << 'EOF' > src/main/resources/fabric.mod.json
-        {"schemaVersion": 1, "id": "dildo-client", "version": "11.0.0", "name": "Dildo Client", "environment": "client", "entrypoints": { "client": ["com.dildo.client.DildoClient"] }, "mixins": ["dildo-client.mixins.json"], "depends": { "fabricloader": ">=0.19.3", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }}
+        {"schemaVersion": 1, "id": "dildo-client", "version": "12.0.0", "name": "Dildo Client", "environment": "client", "entrypoints": { "client": ["com.dildo.client.DildoClient"] }, "mixins": ["dildo-client.mixins.json"], "depends": { "fabricloader": ">=0.19.3", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }}
         EOF
 
         cat << 'EOF' > src/main/resources/dildo-client.mixins.json
@@ -74,7 +74,7 @@ jobs:
                 });
                 HudRenderCallback.EVENT.register((ctx, tickDelta) -> {
                     if (mc.player == null) return;
-                    ctx.drawTextWithShadow(mc.textRenderer, "§dDildo Client v11 §7| §fFPS: §d" + mc.getCurrentFps(), 5, 5, 0xFFFFFF);
+                    ctx.drawTextWithShadow(mc.textRenderer, "§dDildo Client v12 §7| §fFPS: §d" + mc.getCurrentFps(), 5, 5, 0xFFFFFF);
                 });
             }
         }
@@ -174,13 +174,13 @@ jobs:
         }
         EOF
 
-    - name: Generate 10,000 Modules
+    - name: Generate Modules
       run: |
         python3 -c "
         import os
         base_names = {
-            'COMBAT': ['KillAura', 'AutoCrystal', 'Surround', 'HoleFiller', 'AntiReach', 'Velocity', 'Criticals', 'AutoTrap', 'BowAimbot', 'AutoPot', 'AimAssist', 'HitBoxes', 'Reach', 'TriggerBot', 'Offhand', 'AutoArmor', 'AntiBot', 'Backtrack', 'MaceKill', 'SpearKill', 'AutoLog', 'AutoWeapon', 'KeepSprint', 'HitFix', 'Teams'],
-            'CRYSTAL': ['CrystalAura', 'AutoCrystalV2', 'BasePlace', 'ObsidianPlacer', 'HoverTotem', 'AutoAnchor', 'AnchorMacro', 'SafeAnchor', 'ClickAnchor', 'SurroundCrystal', 'CrystalOptimizer', 'PistonCrystal', 'BedAura'],
+            'COMBAT': ['KillAura', 'Velocity', 'Criticals', 'AutoTrap', 'Surround', 'AutoCrystal', 'CrystalAura', 'AimAssist', 'AutoHit', 'TriggerBot', 'BowAimbot', 'HitBoxes', 'Reach', 'AutoPot', 'AutoSoup', 'AntiBot', 'Teams', 'AutoLog', 'AntiReach', 'Backtrack', 'AutoArmor', 'AutoWeapon', 'MaceKill', 'SpearKill', 'AutoDoubleHand', 'HitFix', 'KeepSprint'],
+            'CRYSTAL': ['AutoAnchor', 'AnchorMacro', 'SafeAnchor', 'ClickAnchor', 'SurroundCrystal', 'CrystalOptimizer', 'PistonCrystal', 'BedAura', 'BasePlace', 'ObsidianPlacer', 'HoverTotem'],
             'MACE': ['AutoMace', 'MaceSwap', 'StunSlam', 'MaceTBot', 'MaceDmg', 'SmashAttack', 'WindCharge', 'BreachSwap', 'SlamMacro'],
             'SWORD': ['TriggerBotV2', 'LungeSwap', 'ShieldDisabler', 'AutoBlock', 'SwordAura', 'CritSwap', 'AutoSword', 'LungeMacro'],
             'RENDER': ['ESP', 'Fullbright', 'StorageESP', 'Tracers', 'Nametags', 'XRay', 'Chams', 'Wallhack', 'NoRender', 'CustomSky', 'Shaders', 'Breadcrumbs', 'Trajectories', 'HoleESP', 'Search', 'Freecam', 'CameraClip', 'TunnelESP', 'PortalESP', 'NewChunks', 'VoidESP', 'LogoutSpots', 'PopChams', 'ItemPhysics', 'ItemESP', 'MobESP', 'Glow'],
@@ -193,15 +193,7 @@ jobs:
             'EXPLOIT': ['Disabler', 'GodMode', 'PotionSpoof', 'RayTrace', 'NoMiningTrace', 'FastLadder', 'GhostHand', 'PortalGodMode', 'PingSpoof', 'FastBreak', 'NoBreak', 'NoPlace', 'AutoRespawn', 'MiddleClick', 'XCarry', 'AutoMend', 'FastXP', 'AntiHunger', 'Regen'],
             'CLIENT': ['ClickGUI', 'Colors', 'Fonts', 'HUDEditor', 'Capes', 'Themes']
         }
-        suffixes = ['', 'V2', 'V3', 'V4', 'V5', 'V6', 'Bypass', 'Legit', 'Strict', 'Packet', 'Silent', 'NCP', 'Verus', 'Grim', 'Intave', 'Matrix', 'AAC', 'Spartan', 'Vulcan', 'Polar', 'Optifine', 'Forge', 'Fabric', 'Lunar', 'Badlion']
         
-        categories = {}
-        for cat, bases in base_names.items():
-            categories[cat] = []
-            for base in bases:
-                for suf in suffixes:
-                    categories[cat].append(base + suf)
-                    
         mm = '''package com.dildo.client.module;
         import com.dildo.client.module.setting.*; import java.util.*;
         public final class ModuleManager {
@@ -218,7 +210,7 @@ jobs:
             }
             public void init() {
         '''
-        for cat, mods in categories.items():
+        for cat, mods in base_names.items():
             arr = '\", \"'.join(mods)
             mm += f'        add(new String[]{{\"{arr}\"}}, Category.{cat});\n'
         mm += '''}
