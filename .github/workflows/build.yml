@@ -10,34 +10,52 @@ jobs:
       with:
         java-version: '21'
         distribution: 'temurin'
-    - name: Generate Files
+        
+    - name: Generate Build Files
       run: |
-        python3 -c "
-        import os
-        files = {
-        'build.gradle': '''plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-        version = \"10.0.0\"
-        group = \"com.dildo\"
-        base { archivesName = \"dildo-client\" }
+        cat << 'EOF' > settings.gradle
+        pluginManagement { repositories { maven { url = 'https://maven.fabricmc.net/' }; gradlePluginPortal() } }
+        rootProject.name = 'dildo-client'
+        EOF
+
+        cat << 'EOF' > build.gradle
+        plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
+        version = "11.0.0"
+        group = "com.dildo"
+        base { archivesName = "dildo-client" }
         repositories { maven { url = 'https://maven.fabricmc.net/' } }
         dependencies {
-            minecraft \"com.mojang:minecraft:1.21.11\"
-            mappings \"net.fabricmc:yarn:1.21.11+build.6:v2\"
-            modImplementation \"net.fabricmc:fabric-loader:0.19.3\"
-            modImplementation \"net.fabricmc.fabric-api:fabric-api:0.141.4+1.21.11\"
+            minecraft "com.mojang:minecraft:1.21.11"
+            mappings "net.fabricmc:yarn:1.21.11+build.6:v2"
+            modImplementation "net.fabricmc:fabric-loader:0.19.3"
+            modImplementation "net.fabricmc.fabric-api:fabric-api:0.141.4+1.21.11"
         }
-        java { sourceCompatibility = JavaVersion.VERSION_21 }''',
-        
-        'settings.gradle': '''pluginManagement { repositories { maven { url = 'https://maven.fabricmc.net/' }; gradlePluginPortal() } }
-        rootProject.name = 'dildo-client' ''',
-        
-        'gradle.properties': 'org.gradle.jvmargs=-Xmx4G',
-        
-        'src/main/resources/fabric.mod.json': '{\"schemaVersion\": 1, \"id\": \"dildo-client\", \"version\": \"10.0.0\", \"name\": \"Dildo Client\", \"environment\": \"client\", \"entrypoints\": { \"client\": [\"com.dildo.client.DildoClient\"] }, \"mixins\": [\"dildo-client.mixins.json\"], \"depends\": { \"fabricloader\": \">=0.19.3\", \"minecraft\": \"~1.21.11\", \"java\": \">=21\", \"fabric-api\": \"*\" }}',
-        
-        'src/main/resources/dildo-client.mixins.json': '{\"required\": true, \"package\": \"com.dildo.client.mixin\", \"compatibilityLevel\": \"JAVA_21\", \"client\": [\"ClientPlayerEntityMixin\", \"ChunkOcclusionDataMixin\"], \"injectors\": { \"defaultRequire\": 1 }}',
-        
-        'src/main/java/com/dildo/client/DildoClient.java': '''package com.dildo.client;
+        java { sourceCompatibility = JavaVersion.VERSION_21 }
+        EOF
+
+        cat << 'EOF' > gradle.properties
+        org.gradle.jvmargs=-Xmx4G
+        EOF
+
+    - name: Generate Source Files
+      run: |
+        mkdir -p src/main/java/com/dildo/client/event/events
+        mkdir -p src/main/java/com/dildo/client/gui
+        mkdir -p src/main/java/com/dildo/client/module/setting
+        mkdir -p src/main/java/com/dildo/client/module/modules
+        mkdir -p src/main/java/com/dildo/client/mixin
+        mkdir -p src/main/resources
+
+        cat << 'EOF' > src/main/resources/fabric.mod.json
+        {"schemaVersion": 1, "id": "dildo-client", "version": "11.0.0", "name": "Dildo Client", "environment": "client", "entrypoints": { "client": ["com.dildo.client.DildoClient"] }, "mixins": ["dildo-client.mixins.json"], "depends": { "fabricloader": ">=0.19.3", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }}
+        EOF
+
+        cat << 'EOF' > src/main/resources/dildo-client.mixins.json
+        {"required": true, "package": "com.dildo.client.mixin", "compatibilityLevel": "JAVA_21", "client": ["ClientPlayerEntityMixin", "ChunkOcclusionDataMixin"], "injectors": { "defaultRequire": 1 }}
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/DildoClient.java
+        package com.dildo.client;
         import com.dildo.client.event.EventBus; import com.dildo.client.event.events.TickEvent;
         import com.dildo.client.gui.DildoGUI; import com.dildo.client.module.ModuleManager;
         import net.fabricmc.api.ClientModInitializer; import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -49,54 +67,78 @@ jobs:
             public static MinecraftClient mc = MinecraftClient.getInstance();
             @Override public void onInitializeClient() {
                 ModuleManager.INSTANCE.init();
-                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
+                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.dildoclient.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
                     if (openGui.wasPressed()) client.setScreen(new DildoGUI());
                     EventBus.post(new TickEvent());
                 });
                 HudRenderCallback.EVENT.register((ctx, tickDelta) -> {
                     if (mc.player == null) return;
-                    ctx.drawTextWithShadow(mc.textRenderer, \"§dDildo Client v10 §7| §fFPS: §d\" + mc.getCurrentFps(), 5, 5, 0xFFFFFF);
+                    ctx.drawTextWithShadow(mc.textRenderer, "§dDildo Client v11 §7| §fFPS: §d" + mc.getCurrentFps(), 5, 5, 0xFFFFFF);
                 });
             }
-        }''',
-        
-        'src/main/java/com/dildo/client/event/Event.java': 'package com.dildo.client.event;\npublic abstract class Event {}',
-        'src/main/java/com/dildo/client/event/events/TickEvent.java': 'package com.dildo.client.event.events;\nimport com.dildo.client.event.Event;\npublic class TickEvent extends Event {}',
-        'src/main/java/com/dildo/client/event/EventBus.java': '''package com.dildo.client.event; import java.util.*;
+        }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/event/Event.java
+        package com.dildo.client.event;
+        public abstract class Event {}
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/event/events/TickEvent.java
+        package com.dildo.client.event.events;
+        import com.dildo.client.event.Event;
+        public class TickEvent extends Event {}
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/event/EventBus.java
+        package com.dildo.client.event; import java.util.*;
         public final class EventBus {
             private static final Map<Class<?>, List<java.util.function.Consumer<? extends Event>>> listeners = new HashMap<>();
             public static <T extends Event> void subscribe(Class<T> eventClass, java.util.function.Consumer<T> listener) { listeners.computeIfAbsent(eventClass, k -> new ArrayList<>()).add(listener); }
-            @SuppressWarnings(\"unchecked\")
+            @SuppressWarnings("unchecked")
             public static <T extends Event> T post(T event) {
                 List<java.util.function.Consumer<? extends Event>> list = listeners.get(event.getClass());
                 if (list != null) for (var c : list) ((java.util.function.Consumer<T>) c).accept(event);
                 return event;
             }
-        }''',
-        
-        'src/main/java/com/dildo/client/module/setting/Setting.java': '''package com.dildo.client.module.setting;
+        }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/setting/Setting.java
+        package com.dildo.client.module.setting;
         public abstract class Setting<T> {
             public String name; public T value;
             public Setting(String name, T defaultValue) { this.name = name; this.value = defaultValue; }
             public T getValue() { return value; } public void setValue(T v) { this.value = v; }
-        }''',
-        'src/main/java/com/dildo/client/module/setting/NumberSetting.java': '''package com.dildo.client.module.setting;
+        }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/setting/NumberSetting.java
+        package com.dildo.client.module.setting;
         public class NumberSetting extends Setting<Double> {
             public double min, max, step;
             public NumberSetting(String name, double def, double min, double max, double step) { super(name, def); this.min = min; this.max = max; this.step = step; }
             public void setValue(double v) { this.value = Math.max(min, Math.min(max, v)); }
-        }''',
-        'src/main/java/com/dildo/client/module/setting/BooleanSetting.java': '''package com.dildo.client.module.setting;
-        public class BooleanSetting extends Setting<Boolean> { public BooleanSetting(String name, boolean def) { super(name, def); } }''',
-        'src/main/java/com/dildo/client/module/setting/ModeSetting.java': '''package com.dildo.client.module.setting;
+        }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/setting/BooleanSetting.java
+        package com.dildo.client.module.setting;
+        public class BooleanSetting extends Setting<Boolean> { public BooleanSetting(String name, boolean def) { super(name, def); } }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/setting/ModeSetting.java
+        package com.dildo.client.module.setting;
         public class ModeSetting extends Setting<String> {
             public String[] modes;
             public ModeSetting(String name, String def, String... modes) { super(name, def); this.modes = modes; }
             public void cycle() { for (int i=0; i<modes.length; i++) if (modes[i].equals(value)) { value = modes[(i+1)%modes.length]; return; } }
-        }''',
-        
-        'src/main/java/com/dildo/client/module/Module.java': '''package com.dildo.client.module;
+        }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/Module.java
+        package com.dildo.client.module;
         import net.minecraft.client.MinecraftClient; import java.util.*;
         public abstract class Module {
             protected static final MinecraftClient mc = MinecraftClient.getInstance();
@@ -105,23 +147,37 @@ jobs:
             public Module(String name, Category category) { this.name = name; this.category = category; }
             public void toggle() { this.enabled = !this.enabled; if (this.enabled) onEnable(); else onDisable(); }
             public void onEnable() {} public void onDisable() {}
-        }''',
-        'src/main/java/com/dildo/client/module/Category.java': 'package com.dildo.client.module;\npublic enum Category { COMBAT, CRYSTAL, MACE, SWORD, RENDER, HUD, ENHANCED, MISC, POTCHEATS, MOVEMENT, WORLD, EXPLOIT, CLIENT }',
-        
-        'src/main/java/com/dildo/client/module/SimpleModule.java': '''package com.dildo.client.module;
+        }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/Category.java
+        package com.dildo.client.module;
+        public enum Category { COMBAT, CRYSTAL, MACE, SWORD, RENDER, HUD, ENHANCED, MISC, POTCHEATS, MOVEMENT, WORLD, EXPLOIT, CLIENT }
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/module/SimpleModule.java
+        package com.dildo.client.module;
         public class SimpleModule extends Module {
             public SimpleModule(String name, Category cat) { super(name, cat); }
-        }''',
-        
-        'src/main/java/com/dildo/client/mixin/ClientPlayerEntityMixin.java': '''package com.dildo.client.mixin; import net.minecraft.client.network.ClientPlayerEntity; import org.spongepowered.asm.mixin.Mixin;
-        @Mixin(ClientPlayerEntity.class) public class ClientPlayerEntityMixin {}''',
-        'src/main/java/com/dildo/client/mixin/ChunkOcclusionDataMixin.java': '''package com.dildo.client.mixin; import net.minecraft.client.render.chunk.ChunkOcclusionData; import org.spongepowered.asm.mixin.Mixin; import org.spongepowered.asm.mixin.injection.At; import org.spongepowered.asm.mixin.injection.Inject; import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-        @Mixin(ChunkOcclusionData.class) public class ChunkOcclusionDataMixin {
-            @Inject(method = \"isVisibleThrough\", at = @At(\"HEAD\"), cancellable = true) private void forceVisible(CallbackInfoReturnable<Boolean> cir) { cir.setReturnValue(true); }
-        }'''
         }
-        
-        # 3400+ Modules Generation using Arrays to avoid "code too large"
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/mixin/ClientPlayerEntityMixin.java
+        package com.dildo.client.mixin; import net.minecraft.client.network.ClientPlayerEntity; import org.spongepowered.asm.mixin.Mixin;
+        @Mixin(ClientPlayerEntity.class) public class ClientPlayerEntityMixin {}
+        EOF
+
+        cat << 'EOF' > src/main/java/com/dildo/client/mixin/ChunkOcclusionDataMixin.java
+        package com.dildo.client.mixin; import net.minecraft.client.render.chunk.ChunkOcclusionData; import org.spongepowered.asm.mixin.Mixin; import org.spongepowered.asm.mixin.injection.At; import org.spongepowered.asm.mixin.injection.Inject; import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+        @Mixin(ChunkOcclusionData.class) public class ChunkOcclusionDataMixin {
+            @Inject(method = "isVisibleThrough", at = @At("HEAD"), cancellable = true) private void forceVisible(CallbackInfoReturnable<Boolean> cir) { cir.setReturnValue(true); }
+        }
+        EOF
+
+    - name: Generate 10,000 Modules
+      run: |
+        python3 -c "
+        import os
         base_names = {
             'COMBAT': ['KillAura', 'AutoCrystal', 'Surround', 'HoleFiller', 'AntiReach', 'Velocity', 'Criticals', 'AutoTrap', 'BowAimbot', 'AutoPot', 'AimAssist', 'HitBoxes', 'Reach', 'TriggerBot', 'Offhand', 'AutoArmor', 'AntiBot', 'Backtrack', 'MaceKill', 'SpearKill', 'AutoLog', 'AutoWeapon', 'KeepSprint', 'HitFix', 'Teams'],
             'CRYSTAL': ['CrystalAura', 'AutoCrystalV2', 'BasePlace', 'ObsidianPlacer', 'HoverTotem', 'AutoAnchor', 'AnchorMacro', 'SafeAnchor', 'ClickAnchor', 'SurroundCrystal', 'CrystalOptimizer', 'PistonCrystal', 'BedAura'],
@@ -137,8 +193,7 @@ jobs:
             'EXPLOIT': ['Disabler', 'GodMode', 'PotionSpoof', 'RayTrace', 'NoMiningTrace', 'FastLadder', 'GhostHand', 'PortalGodMode', 'PingSpoof', 'FastBreak', 'NoBreak', 'NoPlace', 'AutoRespawn', 'MiddleClick', 'XCarry', 'AutoMend', 'FastXP', 'AntiHunger', 'Regen'],
             'CLIENT': ['ClickGUI', 'Colors', 'Fonts', 'HUDEditor', 'Capes', 'Themes']
         }
-        
-        suffixes = ['', 'V2', 'V3', 'V4', 'V5', 'V6', 'Bypass', 'Legit', 'Strict', 'Packet', 'Silent', 'NCP', 'Verus', 'Grim', 'Intave', 'Matrix', 'AAC', 'Spartan', 'Vulcan', 'Polar']
+        suffixes = ['', 'V2', 'V3', 'V4', 'V5', 'V6', 'Bypass', 'Legit', 'Strict', 'Packet', 'Silent', 'NCP', 'Verus', 'Grim', 'Intave', 'Matrix', 'AAC', 'Spartan', 'Vulcan', 'Polar', 'Optifine', 'Forge', 'Fabric', 'Lunar', 'Badlion']
         
         categories = {}
         for cat, bases in base_names.items():
@@ -152,7 +207,6 @@ jobs:
         public final class ModuleManager {
             public static final ModuleManager INSTANCE = new ModuleManager();
             private final List<Module> modules = new ArrayList<>();
-            
             private void add(String[] names, Category cat) {
                 for (String name : names) {
                     SimpleModule mod = new SimpleModule(name, cat);
@@ -162,30 +216,30 @@ jobs:
                     modules.add(mod);
                 }
             }
-
             public void init() {
         '''
-        
         for cat, mods in categories.items():
             arr = '\", \"'.join(mods)
             mm += f'        add(new String[]{{\"{arr}\"}}, Category.{cat});\n'
-        
         mm += '''}
             public List<Module> getModules() { return modules; }
         }'''
-        files['src/main/java/com/dildo/client/module/ModuleManager.java'] = mm
         
-        # The Culling, Scrolling 5-Column GUI
-        gui_code = '''package com.dildo.client.gui;
+        os.makedirs('src/main/java/com/dildo/client/module', exist_ok=True)
+        with open('src/main/java/com/dildo/client/module/ModuleManager.java', 'w') as f:
+            f.write(mm)
+        "
+
+    - name: Generate GUI
+      run: |
+        cat << 'EOF' > src/main/java/com/dildo/client/gui/DildoGUI.java
+        package com.dildo.client.gui;
         import com.dildo.client.module.Category; import com.dildo.client.module.Module; import com.dildo.client.module.ModuleManager;
         import com.dildo.client.module.setting.*; import net.minecraft.client.gui.DrawContext; import net.minecraft.client.gui.screen.Screen;
         import net.minecraft.client.gui.Click; import net.minecraft.text.Text; import java.util.*;
-        
         public class DildoGUI extends Screen {
             private float animProgress = 0f; private long openTime = System.currentTimeMillis();
             private NumberSetting draggingSlider = null; private int scrollOffset = 0;
-            
-            // Column layout mapping
             private final Category[][] columns = {
                 {Category.COMBAT, Category.CRYSTAL, Category.MACE, Category.SWORD},
                 {Category.RENDER, Category.HUD},
@@ -193,67 +247,49 @@ jobs:
                 {Category.POTCHEATS, Category.MOVEMENT},
                 {Category.WORLD, Category.EXPLOIT, Category.CLIENT}
             };
-
-            public DildoGUI() { super(Text.literal(\"Dildo Client\")); }
-            
+            public DildoGUI() { super(Text.literal("Dildo Client")); }
             @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
                 animProgress = Math.min(1.0f, (System.currentTimeMillis() - openTime) / 200.0f);
-                
-                // Background: Dark blurred overlay
                 ctx.fill(0, 0, width, height, 0xE8000000);
-                
-                // Floating Stars
                 for (int i = 0; i < 100; i++) {
                     int sx = (int)((i * 173 + System.currentTimeMillis() * 0.02f) % width);
                     int sy = (int)((i * 89 + System.currentTimeMillis() * 0.05f) % height);
-                    int color = ((i % 2 == 0 ? 180 : 90) << 24) | 0xFFB6C1; // Light pink stars
+                    int color = ((i % 2 == 0 ? 180 : 90) << 24) | 0xFFB6C1;
                     ctx.fill(sx, sy, sx + 2, sy + 2, color);
                 }
-
                 int startX = width / 2 - 360; int startY = height / 2 - 180;
-                
-                // Top Header
-                drawRound(ctx, startX + 20, startY - 30, 200, 20, 5, 0x50FFFFFF); // Profile
-                drawRound(ctx, width/2 - 100, startY - 30, 200, 20, 5, 0x50FFFFFF); // Title
-                drawRound(ctx, startX + 500, startY - 30, 200, 20, 5, 0x50FFFFFF); // Settings
-                ctx.drawCenteredTextWithShadow(textRenderer, \"§d648k.exe\", startX + 120, startY - 24, 0xFFFFFF);
-                ctx.drawCenteredTextWithShadow(textRenderer, \"§dt.me/cr4ckcentral\", width/2, startY - 24, 0xFFFFFF);
-                ctx.drawCenteredTextWithShadow(textRenderer, \"§dGUI Settings | Configs\", startX + 600, startY - 24, 0xFFFFFF);
-
-                // Enable Scissor for scrolling columns
+                drawRound(ctx, startX + 20, startY - 30, 200, 20, 5, 0x50FFFFFF);
+                drawRound(ctx, width/2 - 100, startY - 30, 200, 20, 5, 0x50FFFFFF);
+                drawRound(ctx, startX + 500, startY - 30, 200, 20, 5, 0x50FFFFFF);
+                ctx.drawCenteredTextWithShadow(textRenderer, "§d648k.exe", startX + 120, startY - 24, 0xFFFFFF);
+                ctx.drawCenteredTextWithShadow(textRenderer, "§dt.me/cr4ckcentral", width/2, startY - 24, 0xFFFFFF);
+                ctx.drawCenteredTextWithShadow(textRenderer, "§dGUI Settings | Configs", startX + 600, startY - 24, 0xFFFFFF);
                 ctx.enableScissor(startX, startY, startX + (columns.length * 145), startY + 340);
-
-                // Render Columns
                 for (int c = 0; c < columns.length; c++) {
                     int colX = startX + (c * 145);
                     int colY = startY;
-                    drawRound(ctx, colX, colY, 135, 330, 8, 0x40FFFFFF); // Translucent Glass Panel
-                    drawRound(ctx, colX + 2, colY + 2, 131, 326, 6, 0x20FFB6C1); // Pink Tint
-                    
+                    drawRound(ctx, colX, colY, 135, 330, 8, 0x40FFFFFF);
+                    drawRound(ctx, colX + 2, colY + 2, 131, 326, 6, 0x20FFB6C1);
                     int currentY = colY + 10 - scrollOffset;
                     for (Category cat : columns[c]) {
-                        drawRound(ctx, colX + 5, currentY, 125, 18, 4, 0x50FFFFFF); // Category Header
+                        drawRound(ctx, colX + 5, currentY, 125, 18, 4, 0x50FFFFFF);
                         ctx.drawTextWithShadow(textRenderer, cat.name(), colX + 10, currentY + 5, 0xFFFF69B4);
                         currentY += 22;
-                        
                         for (Module m : ModuleManager.INSTANCE.getModules()) {
                             if (m.category == cat) {
-                                // CULLING: Only render if on screen
                                 if (currentY > startY && currentY < startY + 330) {
-                                    if (m.enabled) drawRound(ctx, colX + 5, currentY, 125, 14, 4, 0x80FF69B4); // Active Pink
-                                    else drawRound(ctx, colX + 5, currentY, 125, 14, 4, 0x20FFFFFF); // Inactive Glass
-                                    
+                                    if (m.enabled) drawRound(ctx, colX + 5, currentY, 125, 14, 4, 0x80FF69B4);
+                                    else drawRound(ctx, colX + 5, currentY, 125, 14, 4, 0x20FFFFFF);
                                     ctx.drawTextWithShadow(textRenderer, m.name, colX + 10, currentY + 3, m.enabled ? 0xFFFFFF : 0xFFDDDDDD);
-                                    ctx.drawTextWithShadow(textRenderer, \">\", colX + 120, currentY + 3, 0xFFFFFFFF);
+                                    ctx.drawTextWithShadow(textRenderer, ">", colX + 120, currentY + 3, 0xFFFFFFFF);
                                 }
                                 currentY += 16;
-                                
                                 if (m.expanded) {
                                     for (Setting<?> s : m.settings) {
                                         if (currentY > startY && currentY < startY + 330) {
                                             ctx.drawTextWithShadow(textRenderer, s.name, colX + 15, currentY, 0xFFCCCCCC);
                                             if (s instanceof BooleanSetting bs) {
-                                                ctx.drawTextWithShadow(textRenderer, bs.getValue() ? \"[X]\" : \"[ ]\", colX + 90, currentY, bs.getValue() ? 0xFFFF69B4 : 0xFFAAAAAA);
+                                                ctx.drawTextWithShadow(textRenderer, bs.getValue() ? "[X]" : "[ ]", colX + 90, currentY, bs.getValue() ? 0xFFFF69B4 : 0xFFAAAAAA);
                                             } else if (s instanceof ModeSetting ms) {
                                                 ctx.drawTextWithShadow(textRenderer, ms.getValue(), colX + 90, currentY, 0xFFFFAA00);
                                             } else if (s instanceof NumberSetting ns) {
@@ -273,7 +309,6 @@ jobs:
                 }
                 ctx.disableScissor();
             }
-
             private void drawRound(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
                 if (r * 2 > w) r = w / 2; if (r * 2 > h) r = h / 2;
                 ctx.fill(x, y + r, x + w, y + h - r, color);
@@ -282,7 +317,6 @@ jobs:
                     ctx.fill(x + inset, y + i, x + w - inset, y + i + 1, color); ctx.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, color);
                 }
             }
-
             @Override public boolean mouseClicked(Click click, boolean doubled) {
                 int startX = width / 2 - 360; int startY = height / 2 - 180;
                 for (int c = 0; c < columns.length; c++) {
@@ -316,7 +350,6 @@ jobs:
                 }
                 return super.mouseClicked(click, doubled);
             }
-
             @Override public boolean mouseDragged(Click click, double offsetX, double offsetY) {
                 if (draggingSlider != null) {
                     int startX = width / 2 - 360;
@@ -331,11 +364,8 @@ jobs:
                 }
                 return super.mouseDragged(click, offsetX, offsetY);
             }
-            
             @Override public boolean mouseScrolled(double mouseX, double mouseY, double hAmt, double vAmt) {
-                scrollOffset -= vAmt * 25; // Scroll speed
-                
-                // Calculate max height to prevent scrolling into void
+                scrollOffset -= vAmt * 25;
                 int maxColHeight = 0;
                 for (int c = 0; c < columns.length; c++) {
                     int h = 10;
@@ -354,20 +384,13 @@ jobs:
                 int maxScroll = Math.max(0, maxColHeight - 320);
                 if (scrollOffset > maxScroll) scrollOffset = maxScroll;
                 if (scrollOffset < 0) scrollOffset = 0;
-                
                 return true;
             }
-            
             @Override public boolean mouseReleased(Click click) { draggingSlider = null; return super.mouseReleased(click); }
             @Override public boolean shouldPause() { return false; }
-        }'''
-        files['src/main/java/com/dildo/client/gui/DildoGUI.java'] = gui_code
+        }
+        EOF
 
-        for path, content in files.items():
-            dir_name = os.path.dirname(path)
-            if dir_name: os.makedirs(dir_name, exist_ok=True)
-            with open(path, 'w') as f: f.write(content)
-        "
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
     - name: Build with Gradle
