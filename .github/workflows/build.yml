@@ -43,8 +43,10 @@ jobs:
         import net.fabricmc.api.ClientModInitializer; import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
         import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper; import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
         import net.minecraft.client.option.KeyBinding; import net.minecraft.client.util.InputUtil; import org.lwjgl.glfw.GLFW;
+        import net.minecraft.client.MinecraftClient;
         public class DildoClient implements ClientModInitializer {
             public static KeyBinding openGui;
+            public static MinecraftClient mc = MinecraftClient.getInstance();
             @Override public void onInitializeClient() {
                 ModuleManager.INSTANCE.init();
                 openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
@@ -119,7 +121,7 @@ jobs:
         }'''
         }
         
-        # 3400+ Modules Generation using Combinatorics
+        # 3400+ Modules Generation using Arrays to avoid "code too large"
         base_names = {
             'COMBAT': ['KillAura', 'AutoCrystal', 'Surround', 'HoleFiller', 'AntiReach', 'Velocity', 'Criticals', 'AutoTrap', 'BowAimbot', 'AutoPot', 'AimAssist', 'HitBoxes', 'Reach', 'TriggerBot', 'Offhand', 'AutoArmor', 'AntiBot', 'Backtrack', 'MaceKill', 'SpearKill', 'AutoLog', 'AutoWeapon', 'KeepSprint', 'HitFix', 'Teams'],
             'CRYSTAL': ['CrystalAura', 'AutoCrystalV2', 'BasePlace', 'ObsidianPlacer', 'HoverTotem', 'AutoAnchor', 'AnchorMacro', 'SafeAnchor', 'ClickAnchor', 'SurroundCrystal', 'CrystalOptimizer', 'PistonCrystal', 'BedAura'],
@@ -150,23 +152,25 @@ jobs:
         public final class ModuleManager {
             public static final ModuleManager INSTANCE = new ModuleManager();
             private final List<Module> modules = new ArrayList<>();
+            
+            private void add(String[] names, Category cat) {
+                for (String name : names) {
+                    SimpleModule mod = new SimpleModule(name, cat);
+                    mod.settings.add(new NumberSetting(\"Range\", 3.0, 1.0, 10.0, 0.1));
+                    mod.settings.add(new BooleanSetting(\"Enabled Check\", true));
+                    mod.settings.add(new ModeSetting(\"Mode\", \"Normal\", \"Normal\", \"Strict\", \"Bypass\"));
+                    modules.add(mod);
+                }
+            }
+
             public void init() {
         '''
         
         for cat, mods in categories.items():
-            for m in mods:
-                mm += f'''
-                {{
-                    SimpleModule mod = new SimpleModule(\"{m}\", Category.{cat});
-                    mod.settings.add(new NumberSetting(\"Range\", 3.0, 1.0, 10.0, 0.1));
-                    mod.settings.add(new BooleanSetting(\"Enabled Check\", true));
-                    mod.settings.add(new ModeSetting(\"Mode\", \"Normal\", \"Normal\", \"Strict\", \"Bypass\"));
-                    register(mod);
-                }}
-                '''
+            arr = '\", \"'.join(mods)
+            mm += f'        add(new String[]{{\"{arr}\"}}, Category.{cat});\n'
         
         mm += '''}
-            private void register(Module m) { modules.add(m); }
             public List<Module> getModules() { return modules; }
         }'''
         files['src/main/java/com/dildo/client/module/ModuleManager.java'] = mm
