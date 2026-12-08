@@ -20,7 +20,7 @@ jobs:
 
         cat << 'EOF' > build.gradle
         plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-        version = "12.0.0"
+        version = "13.0.0"
         group = "com.dildo"
         base { archivesName = "dildo-client" }
         repositories { maven { url = 'https://maven.fabricmc.net/' } }
@@ -47,7 +47,7 @@ jobs:
         mkdir -p src/main/resources
 
         cat << 'EOF' > src/main/resources/fabric.mod.json
-        {"schemaVersion": 1, "id": "dildo-client", "version": "12.0.0", "name": "Dildo Client", "environment": "client", "entrypoints": { "client": ["com.dildo.client.DildoClient"] }, "mixins": ["dildo-client.mixins.json"], "depends": { "fabricloader": ">=0.19.3", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }}
+        {"schemaVersion": 1, "id": "dildo-client", "version": "13.0.0", "name": "Dildo Client", "environment": "client", "entrypoints": { "client": ["com.dildo.client.DildoClient"] }, "mixins": ["dildo-client.mixins.json"], "depends": { "fabricloader": ">=0.19.3", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }}
         EOF
 
         cat << 'EOF' > src/main/resources/dildo-client.mixins.json
@@ -74,7 +74,7 @@ jobs:
                 });
                 HudRenderCallback.EVENT.register((ctx, tickDelta) -> {
                     if (mc.player == null) return;
-                    ctx.drawTextWithShadow(mc.textRenderer, "§dDildo Client v12 §7| §fFPS: §d" + mc.getCurrentFps(), 5, 5, 0xFFFFFF);
+                    ctx.drawTextWithShadow(mc.textRenderer, "§bDildo Client §7| §fFPS: §b" + mc.getCurrentFps(), 5, 5, 0xFFFFFF);
                 });
             }
         }
@@ -152,7 +152,7 @@ jobs:
 
         cat << 'EOF' > src/main/java/com/dildo/client/module/Category.java
         package com.dildo.client.module;
-        public enum Category { COMBAT, CRYSTAL, MACE, SWORD, RENDER, HUD, ENHANCED, MISC, POTCHEATS, MOVEMENT, WORLD, EXPLOIT, CLIENT }
+        public enum Category { COMBAT, MISC, VISUALS, DONUT, DONUT_V2, AUTOMATION, CLIENT }
         EOF
 
         cat << 'EOF' > src/main/java/com/dildo/client/module/SimpleModule.java
@@ -179,19 +179,13 @@ jobs:
         python3 -c "
         import os
         base_names = {
-            'COMBAT': ['KillAura', 'Velocity', 'Criticals', 'AutoTrap', 'Surround', 'AutoCrystal', 'CrystalAura', 'AimAssist', 'AutoHit', 'TriggerBot', 'BowAimbot', 'HitBoxes', 'Reach', 'AutoPot', 'AutoSoup', 'AntiBot', 'Teams', 'AutoLog', 'AntiReach', 'Backtrack', 'AutoArmor', 'AutoWeapon', 'MaceKill', 'SpearKill', 'AutoDoubleHand', 'HitFix', 'KeepSprint'],
-            'CRYSTAL': ['AutoAnchor', 'AnchorMacro', 'SafeAnchor', 'ClickAnchor', 'SurroundCrystal', 'CrystalOptimizer', 'PistonCrystal', 'BedAura', 'BasePlace', 'ObsidianPlacer', 'HoverTotem'],
-            'MACE': ['AutoMace', 'MaceSwap', 'StunSlam', 'MaceTBot', 'MaceDmg', 'SmashAttack', 'WindCharge', 'BreachSwap', 'SlamMacro'],
-            'SWORD': ['TriggerBotV2', 'LungeSwap', 'ShieldDisabler', 'AutoBlock', 'SwordAura', 'CritSwap', 'AutoSword', 'LungeMacro'],
-            'RENDER': ['ESP', 'Fullbright', 'StorageESP', 'Tracers', 'Nametags', 'XRay', 'Chams', 'Wallhack', 'NoRender', 'CustomSky', 'Shaders', 'Breadcrumbs', 'Trajectories', 'HoleESP', 'Search', 'Freecam', 'CameraClip', 'TunnelESP', 'PortalESP', 'NewChunks', 'VoidESP', 'LogoutSpots', 'PopChams', 'ItemPhysics', 'ItemESP', 'MobESP', 'Glow'],
-            'HUD': ['Watermark', 'ArmorHUD', 'Coords', 'Ping', 'FPS', 'Speed', 'TextGUI', 'InventoryPreview', 'TotemCounter', 'Clock', 'Compass', 'EntityList', 'LagNotifier', 'Keystrokes', 'Radar'],
-            'ENHANCED': ['DoubleAnchor', 'LWFHCrystal', 'AutoCrystalLV2', 'AnchorMacroV2', 'one nine eight Macro', 'PistonAura', 'Burrow', 'AntiBurrow', 'AutoCity', 'BlockIn'],
-            'MISC': ['AntiAFK', 'Spammer', 'Derp', 'SkinBlinker', 'FakePlayer', 'Announcer', 'KillEffects', 'CustomFOV', 'NoHurtCam', 'SoundESP', 'KillFeed', 'Friends', 'Enemies', 'Configs', 'AntiSpam', 'Notifier', 'KeyPearl'],
-            'POTCHEATS': ['AutoPot', 'AimAssist', 'TriggerBotV2', 'PotManager', 'InstantHeal', 'AutoSplash', 'PearlCatch', 'ChorusTP'],
-            'MOVEMENT': ['Fly', 'Speed', 'Step', 'NoFall', 'Sprint', 'Jesus', 'LongJump', 'BunnyHop', 'Spider', 'Glide', 'FastLadder', 'NoSlow', 'InventoryMove', 'ElytraFly', 'PacketFly', 'Scaffold', 'AutoWalk', 'SprintReset', 'Blink', 'VClip', 'Phase', 'NoRotate', 'SafeWalk', 'AntiVoid', 'Parkour'],
-            'WORLD': ['Nuker', 'ChestAura', 'AutoMine', 'AutoFarm', 'AutoShear', 'AutoSmelt', 'AutoBreed', 'AutoPlant', 'AutoHarvest', 'NoSwing', 'LiquidInteract', 'AutoNametag', 'AutoWither', 'BuildRandom', 'Flattener', 'Excavator'],
-            'EXPLOIT': ['Disabler', 'GodMode', 'PotionSpoof', 'RayTrace', 'NoMiningTrace', 'FastLadder', 'GhostHand', 'PortalGodMode', 'PingSpoof', 'FastBreak', 'NoBreak', 'NoPlace', 'AutoRespawn', 'MiddleClick', 'XCarry', 'AutoMend', 'FastXP', 'AntiHunger', 'Regen'],
-            'CLIENT': ['ClickGUI', 'Colors', 'Fonts', 'HUDEditor', 'Capes', 'Themes']
+            'COMBAT': ['Safe Anchor', 'Anchor Macro', 'Crystal Optimizer', 'Auto Crystal', 'Shield Breaker', 'Fast XP', 'Crystal Macro', 'Legit Crystal Macro', 'Anchor Pearl', 'Hover Totem', 'Hit Crystal', 'Aura', 'Trigger Bot', 'Aim Assist', 'Silent Aim', 'Mace Aura', 'Click Pearl', 'No Slow', 'No Totem Warning', 'Attribute Swapper', 'Wind Pearl Macro', 'Jump Reset', 'Backtrack', 'Elytra Swap', 'Double Anchor', 'Lunge Macro', 'KB Displace', 'Hit Select', 'No Interact', 'Mace Swap Key', 'Breach Swap'],
+            'MISC': ['Name Protect', 'Auto Tool', 'Rat Audio', 'Skin Changer', 'Inventory Cleaner', 'Inventory Lock', 'Sprint', 'Death Coords Logger', 'Trident Macro', 'Freecam', 'Emote', 'Skeleton ESP', 'Auto Log', 'Inventory Viewer', 'Fast Place', 'Spammer Notifier', 'Auto Mine', 'Auto Reconnect', 'Coold Frame', 'Xray', 'Auto Walk', 'Inventory Tweaks', 'Insta Spawner Break', 'Fake XP'],
+            'VISUALS': ['TargetHUD', 'Spotify', 'Lyrics', 'Clips', 'Anti Rot Rotation', 'JumpCircle', 'ChatHighlight', 'Fullbright', 'Smooth Chunks', 'Custom Crosshair', 'Nametags', 'Rat Scoreboard', 'HandShaders', 'Smooth 3rd Person', 'PlayerShader', 'Crystal Shaders', 'Spin Bot', 'Particles', 'Rat Atmosphere', 'Block Overlay', 'Time', 'Afterglow', 'Ripple', 'Shakewave', 'Place Animation', 'Radiance', 'Mist', 'Haze', 'Chroma', 'Bokeh', 'Cute World', 'Cosmetic Aura', 'Wings', 'Step Ticks', 'Custom Climb', 'Target ESP'],
+            'DONUT': ['Player ESP', 'Tunnel Base Finder', 'Region Map', 'Fake Scoreboard', 'HideScoreboard', 'AntiHoleTrap', 'Casino Rigger', 'Elytra Base Finder', 'AH Sell', 'AH Sniper', 'Auto Auction Flipper', 'Auto Sell', 'Spawner Protect', 'Spawner Tagger'],
+            'DONUT_V2': ['Block ESP', 'Hole ESP', 'Bedrock Hole ESP', 'Storage ESP', 'Item ESP', 'Chunk Finder V2', 'Chunk Finder V3', 'Cave Analyzer', 'Motion Scanner', 'Chunk Finder', 'Activity Sensor Shaft', 'Activity Finder', 'Perfect Coords Finder', 'Block Entity ESP', 'Fake Stash ESP'],
+            'AUTOMATION': ['Auto Aura Mine', 'Auto Elytra Coords', 'Swing Animation', 'Schematic Builder', 'Configs', 'Cloud Config', 'Config Manager'],
+            'CLIENT': ['Radar', 'WebBrowser', 'Browser', 'Click GUI', 'Friends', 'Not-Friends', 'Chat', 'Discord Presence', 'Animations', 'HUD', 'Render Times', 'Armor HUD', 'KeyStrokes', 'Potion', 'Notif', 'Better Textures', 'FreeLook', 'ViewModel', 'Inspect Items', 'Little Helper', 'Toggle Sounds', 'Panic Mode', 'Stash', 'StreamProof']
         }
         
         mm = '''package com.dildo.client.module;
@@ -229,78 +223,70 @@ jobs:
         import com.dildo.client.module.Category; import com.dildo.client.module.Module; import com.dildo.client.module.ModuleManager;
         import com.dildo.client.module.setting.*; import net.minecraft.client.gui.DrawContext; import net.minecraft.client.gui.screen.Screen;
         import net.minecraft.client.gui.Click; import net.minecraft.text.Text; import java.util.*;
+        
         public class DildoGUI extends Screen {
-            private float animProgress = 0f; private long openTime = System.currentTimeMillis();
             private NumberSetting draggingSlider = null; private int scrollOffset = 0;
-            private final Category[][] columns = {
-                {Category.COMBAT, Category.CRYSTAL, Category.MACE, Category.SWORD},
-                {Category.RENDER, Category.HUD},
-                {Category.ENHANCED, Category.MISC},
-                {Category.POTCHEATS, Category.MOVEMENT},
-                {Category.WORLD, Category.EXPLOIT, Category.CLIENT}
-            };
+            private final Category[] columns = {Category.COMBAT, Category.MISC, Category.VISUALS, Category.DONUT, Category.DONUT_V2, Category.AUTOMATION, Category.CLIENT};
+
             public DildoGUI() { super(Text.literal("Dildo Client")); }
+            
             @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-                animProgress = Math.min(1.0f, (System.currentTimeMillis() - openTime) / 200.0f);
-                ctx.fill(0, 0, width, height, 0xE8000000);
-                for (int i = 0; i < 100; i++) {
-                    int sx = (int)((i * 173 + System.currentTimeMillis() * 0.02f) % width);
-                    int sy = (int)((i * 89 + System.currentTimeMillis() * 0.05f) % height);
-                    int color = ((i % 2 == 0 ? 180 : 90) << 24) | 0xFFB6C1;
-                    ctx.fill(sx, sy, sx + 2, sy + 2, color);
-                }
-                int startX = width / 2 - 360; int startY = height / 2 - 180;
-                drawRound(ctx, startX + 20, startY - 30, 200, 20, 5, 0x50FFFFFF);
-                drawRound(ctx, width/2 - 100, startY - 30, 200, 20, 5, 0x50FFFFFF);
-                drawRound(ctx, startX + 500, startY - 30, 200, 20, 5, 0x50FFFFFF);
-                ctx.drawCenteredTextWithShadow(textRenderer, "§d648k.exe", startX + 120, startY - 24, 0xFFFFFF);
-                ctx.drawCenteredTextWithShadow(textRenderer, "§dt.me/cr4ckcentral", width/2, startY - 24, 0xFFFFFF);
-                ctx.drawCenteredTextWithShadow(textRenderer, "§dGUI Settings | Configs", startX + 600, startY - 24, 0xFFFFFF);
-                ctx.enableScissor(startX, startY, startX + (columns.length * 145), startY + 340);
+                // Dark blurred background
+                ctx.fill(0, 0, width, height, 0xD0101010);
+                
+                int startX = width / 2 - 435; int startY = height / 2 - 180;
+                int colWidth = 120; int colHeight = 360; int spacing = 5;
+                
+                // Scissor test for the whole UI area
+                ctx.enableScissor(startX, startY, startX + (colWidth * columns.length) + (spacing * (columns.length-1)), startY + colHeight);
+
                 for (int c = 0; c < columns.length; c++) {
-                    int colX = startX + (c * 145);
-                    int colY = startY;
-                    drawRound(ctx, colX, colY, 135, 330, 8, 0x40FFFFFF);
-                    drawRound(ctx, colX + 2, colY + 2, 131, 326, 6, 0x20FFB6C1);
-                    int currentY = colY + 10 - scrollOffset;
-                    for (Category cat : columns[c]) {
-                        drawRound(ctx, colX + 5, currentY, 125, 18, 4, 0x50FFFFFF);
-                        ctx.drawTextWithShadow(textRenderer, cat.name(), colX + 10, currentY + 5, 0xFFFF69B4);
-                        currentY += 22;
-                        for (Module m : ModuleManager.INSTANCE.getModules()) {
-                            if (m.category == cat) {
-                                if (currentY > startY && currentY < startY + 330) {
-                                    if (m.enabled) drawRound(ctx, colX + 5, currentY, 125, 14, 4, 0x80FF69B4);
-                                    else drawRound(ctx, colX + 5, currentY, 125, 14, 4, 0x20FFFFFF);
-                                    ctx.drawTextWithShadow(textRenderer, m.name, colX + 10, currentY + 3, m.enabled ? 0xFFFFFF : 0xFFDDDDDD);
-                                    ctx.drawTextWithShadow(textRenderer, ">", colX + 120, currentY + 3, 0xFFFFFFFF);
-                                }
-                                currentY += 16;
-                                if (m.expanded) {
-                                    for (Setting<?> s : m.settings) {
-                                        if (currentY > startY && currentY < startY + 330) {
-                                            ctx.drawTextWithShadow(textRenderer, s.name, colX + 15, currentY, 0xFFCCCCCC);
-                                            if (s instanceof BooleanSetting bs) {
-                                                ctx.drawTextWithShadow(textRenderer, bs.getValue() ? "[X]" : "[ ]", colX + 90, currentY, bs.getValue() ? 0xFFFF69B4 : 0xFFAAAAAA);
-                                            } else if (s instanceof ModeSetting ms) {
-                                                ctx.drawTextWithShadow(textRenderer, ms.getValue(), colX + 90, currentY, 0xFFFFAA00);
-                                            } else if (s instanceof NumberSetting ns) {
-                                                int sx = colX + 80, sw = 40;
-                                                drawRound(ctx, sx, currentY + 3, sw, 4, 2, 0xFF333333);
-                                                int fw = (int)((ns.getValue() - ns.min) / (ns.max - ns.min) * sw);
-                                                drawRound(ctx, sx, currentY + 3, fw, 4, 2, 0xFFFF69B4);
-                                            }
+                    int colX = startX + (c * (colWidth + spacing));
+                    
+                    // Column Background
+                    drawRound(ctx, colX, startY, colWidth, colHeight, 4, 0x60101010);
+                    
+                    // Category Header
+                    ctx.drawTextWithShadow(textRenderer, columns[c].name().replace("_", " "), colX + 5, startY + 5, 0xFFFFFFFF);
+                    ctx.fill(colX + 5, startY + 16, colX + colWidth - 5, startY + 17, 0xFF404040);
+                    
+                    int currentY = startY + 22 - scrollOffset;
+                    for (Module m : ModuleManager.INSTANCE.getModules()) {
+                        if (m.category == columns[c]) {
+                            if (currentY > startY && currentY < startY + colHeight) {
+                                boolean hover = mouseX >= colX && mouseX <= colX + colWidth && mouseY >= currentY && mouseY <= currentY + 14;
+                                
+                                if (m.enabled) drawRound(ctx, colX + 2, currentY, colWidth - 4, 14, 2, 0x80FFFFFF);
+                                else if (hover) drawRound(ctx, colX + 2, currentY, colWidth - 4, 14, 2, 0x30FFFFFF);
+                                
+                                ctx.drawTextWithShadow(textRenderer, m.name, colX + 5, currentY + 3, m.enabled ? 0xFF000000 : 0xFFCCCCCC);
+                            }
+                            currentY += 15;
+                            
+                            if (m.expanded) {
+                                for (Setting<?> s : m.settings) {
+                                    if (currentY > startY && currentY < startY + colHeight) {
+                                        ctx.drawTextWithShadow(textRenderer, s.name, colX + 10, currentY, 0xFFAAAAAA);
+                                        if (s instanceof BooleanSetting bs) {
+                                            ctx.drawTextWithShadow(textRenderer, bs.getValue() ? "[X]" : "[ ]", colX + 90, currentY, bs.getValue() ? 0xFF00FF00 : 0xFFFF0000);
+                                        } else if (s instanceof ModeSetting ms) {
+                                            ctx.drawTextWithShadow(textRenderer, ms.getValue(), colX + 90, currentY, 0xFFFFAA00);
+                                        } else if (s instanceof NumberSetting ns) {
+                                            int sx = colX + 80, sw = 30;
+                                            drawRound(ctx, sx, currentY + 3, sw, 4, 2, 0xFF333333);
+                                            int fw = (int)((ns.getValue() - ns.min) / (ns.max - ns.min) * sw);
+                                            drawRound(ctx, sx, currentY + 3, fw, 4, 2, 0xFFFFFFFF);
                                         }
-                                        currentY += 14;
                                     }
+                                    currentY += 14;
                                 }
                             }
                         }
-                        currentY += 5;
                     }
                 }
                 ctx.disableScissor();
             }
+
             private void drawRound(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
                 if (r * 2 > w) r = w / 2; if (r * 2 > h) r = h / 2;
                 ctx.fill(x, y + r, x + w, y + h - r, color);
@@ -309,46 +295,48 @@ jobs:
                     ctx.fill(x + inset, y + i, x + w - inset, y + i + 1, color); ctx.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, color);
                 }
             }
+
             @Override public boolean mouseClicked(Click click, boolean doubled) {
-                int startX = width / 2 - 360; int startY = height / 2 - 180;
+                int startX = width / 2 - 435; int startY = height / 2 - 180;
+                int colWidth = 120; int spacing = 5;
+                
                 for (int c = 0; c < columns.length; c++) {
-                    int colX = startX + (c * 145);
-                    int currentY = startY + 10 - scrollOffset;
-                    for (Category cat : columns[c]) {
-                        currentY += 22;
-                        for (Module m : ModuleManager.INSTANCE.getModules()) {
-                            if (m.category == cat) {
-                                if (click.x() >= colX + 5 && click.x() <= colX + 130 && click.y() >= currentY && click.y() <= currentY + 14 && click.y() >= startY && click.y() <= startY + 330) {
-                                    if (click.button() == 0) m.toggle();
-                                    else if (click.button() == 1) m.expanded = !m.expanded;
-                                    return true;
-                                }
-                                currentY += 16;
-                                if (m.expanded) {
-                                    for (Setting<?> s : m.settings) {
-                                        if (click.y() >= currentY && click.y() <= currentY + 14 && click.y() >= startY && click.y() <= startY + 330) {
-                                            if (s instanceof BooleanSetting bs) bs.setValue(!bs.getValue());
-                                            else if (s instanceof ModeSetting ms) ms.cycle();
-                                            else if (s instanceof NumberSetting ns && click.x() >= colX + 80 && click.x() <= colX + 120) { draggingSlider = ns; return true; }
-                                            return true;
-                                        }
-                                        currentY += 14;
+                    int colX = startX + (c * (colWidth + spacing));
+                    int currentY = startY + 22 - scrollOffset;
+                    for (Module m : ModuleManager.INSTANCE.getModules()) {
+                        if (m.category == columns[c]) {
+                            if (click.x() >= colX && click.x() <= colX + colWidth && click.y() >= currentY && click.y() <= currentY + 14 && click.y() >= startY && click.y() <= startY + 360) {
+                                if (click.button() == 0) m.toggle();
+                                else if (click.button() == 1) m.expanded = !m.expanded;
+                                return true;
+                            }
+                            currentY += 15;
+                            
+                            if (m.expanded) {
+                                for (Setting<?> s : m.settings) {
+                                    if (click.y() >= currentY && click.y() <= currentY + 14 && click.y() >= startY && click.y() <= startY + 360) {
+                                        if (s instanceof BooleanSetting bs) bs.setValue(!bs.getValue());
+                                        else if (s instanceof ModeSetting ms) ms.cycle();
+                                        else if (s instanceof NumberSetting ns && click.x() >= colX + 80 && click.x() <= colX + 110) { draggingSlider = ns; return true; }
+                                        return true;
                                     }
+                                    currentY += 14;
                                 }
                             }
                         }
-                        currentY += 5;
                     }
                 }
                 return super.mouseClicked(click, doubled);
             }
+
             @Override public boolean mouseDragged(Click click, double offsetX, double offsetY) {
                 if (draggingSlider != null) {
-                    int startX = width / 2 - 360;
+                    int startX = width / 2 - 435;
+                    int colWidth = 120; int spacing = 5;
                     for (int c = 0; c < columns.length; c++) {
-                        int sx = startX + (c * 145) + 80;
-                        if (click.x() >= sx && click.x() <= sx + 40) {
-                            double percent = (click.x() - sx) / 40.0;
+                        int sx = startX + (c * (colWidth + spacing)) + 80;
+                        if (click.x() >= sx && click.x() <= sx + 30) {
+                            double percent = (click.x() - sx) / 30.0;
                             draggingSlider.setValue(draggingSlider.min + (Math.max(0, Math.min(1, percent)) * (draggingSlider.max - draggingSlider.min)));
                             return true;
                         }
@@ -356,28 +344,26 @@ jobs:
                 }
                 return super.mouseDragged(click, offsetX, offsetY);
             }
+            
             @Override public boolean mouseScrolled(double mouseX, double mouseY, double hAmt, double vAmt) {
                 scrollOffset -= vAmt * 25;
                 int maxColHeight = 0;
-                for (int c = 0; c < columns.length; c++) {
-                    int h = 10;
-                    for (Category cat : columns[c]) {
-                        h += 22;
-                        for (Module m : ModuleManager.INSTANCE.getModules()) {
-                            if (m.category == cat) {
-                                h += 16;
-                                if (m.expanded) h += (m.settings.size() * 14);
-                            }
+                for (Category cat : columns) {
+                    int h = 22;
+                    for (Module m : ModuleManager.INSTANCE.getModules()) {
+                        if (m.category == cat) {
+                            h += 15;
+                            if (m.expanded) h += (m.settings.size() * 14);
                         }
-                        h += 5;
                     }
                     if (h > maxColHeight) maxColHeight = h;
                 }
-                int maxScroll = Math.max(0, maxColHeight - 320);
+                int maxScroll = Math.max(0, maxColHeight - 360);
                 if (scrollOffset > maxScroll) scrollOffset = maxScroll;
                 if (scrollOffset < 0) scrollOffset = 0;
                 return true;
             }
+            
             @Override public boolean mouseReleased(Click click) { draggingSlider = null; return super.mouseReleased(click); }
             @Override public boolean shouldPause() { return false; }
         }
