@@ -5,18 +5,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
     - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
         java-version: '21'
         distribution: 'temurin'
-        
     - name: Generate Files
       run: |
         python3 -c "
         import os
-        
         files = {
         'build.gradle': '''plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
         version = \"1.0.0\"
@@ -115,7 +112,7 @@ jobs:
         'src/main/java/com/dildo/client/module/modules/movement/SpearFly.java': '''package com.dildo.client.module.modules.movement;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
         import net.minecraft.item.TridentItem; import net.minecraft.util.math.*;
-        public class SpearFly extends Module {
+        public class SpearFly extends com.dildo.client.module.Module {
             public SpearFly() { super(\"SpearFly\", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() {
                 if (mc.player == null) return;
@@ -132,7 +129,7 @@ jobs:
         
         'src/main/java/com/dildo/client/module/modules/movement/Flight.java': '''package com.dildo.client.module.modules.movement;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
-        public class Flight extends Module {
+        public class Flight extends com.dildo.client.module.Module {
             public Flight() { super(\"Flight\", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() {
                 if (mc.player == null) return;
@@ -143,7 +140,7 @@ jobs:
         
         'src/main/java/com/dildo/client/module/modules/movement/BunnyHop.java': '''package com.dildo.client.module.modules.movement;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
-        public class BunnyHop extends Module {
+        public class BunnyHop extends com.dildo.client.module.Module {
             public BunnyHop() { super(\"BunnyHop\", Category.MOVEMENT); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() { if (mc.player != null && mc.player.isOnGround() && mc.options.jumpKey.isPressed()) mc.player.jump(); }
         }''',
@@ -151,7 +148,7 @@ jobs:
         'src/main/java/com/dildo/client/module/modules/player/DildoReach.java': '''package com.dildo.client.module.modules.player;
         import com.dildo.client.event.*; import com.dildo.client.event.events.TickEvent; import com.dildo.client.module.*;
         import net.minecraft.entity.attribute.*; import net.minecraft.util.Identifier;
-        public class DildoReach extends Module {
+        public class DildoReach extends com.dildo.client.module.Module {
             private static final Identifier B = Identifier.of(\"dildo-client\", \"reach_block\");
             public DildoReach() { super(\"Reach\", Category.PLAYER); EventBus.subscribe(TickEvent.class, e -> { if (isEnabled()) onTick(); }); }
             private void onTick() {
@@ -163,7 +160,7 @@ jobs:
         
         'src/main/java/com/dildo/client/module/modules/render/CustomSky.java': '''package com.dildo.client.module.modules.render;
         import com.dildo.client.module.*;
-        public class CustomSky extends Module {
+        public class CustomSky extends com.dildo.client.module.Module {
             public CustomSky() { super(\"CustomSky\", Category.RENDER); }
         }''',
         
@@ -186,7 +183,9 @@ jobs:
         }''',
         
         'src/main/java/com/dildo/client/gui/DildoGUI.java': '''package com.dildo.client.gui;
-        import com.dildo.client.module.*; import net.minecraft.client.gui.DrawContext; import net.minecraft.client.gui.screen.Screen; import net.minecraft.text.Text;
+        import com.dildo.client.module.ModuleManager;
+        import net.minecraft.client.gui.DrawContext; import net.minecraft.client.gui.screen.Screen; import net.minecraft.text.Text;
+        import net.minecraft.client.gui.Click;
         public class DildoGUI extends Screen {
             public DildoGUI() { super(Text.literal(\"Dildo Client\")); }
             @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
@@ -196,20 +195,20 @@ jobs:
                 ctx.fill(x, y, x + 400, y + 2, 0xFFFF2D95);
                 ctx.drawCenteredTextWithShadow(textRenderer, \"DILDO CLIENT\", width / 2, y + 10, 0xFFFF2D95);
                 int modY = y + 30;
-                for (Module m : ModuleManager.INSTANCE.getModules()) {
+                for (com.dildo.client.module.Module m : ModuleManager.INSTANCE.getModules()) {
                     int color = m.isEnabled() ? 0xFFFF2D95 : 0xFFE8E8F0;
                     ctx.drawTextWithShadow(textRenderer, m.getName(), x + 20, modY, color);
                     modY += 15;
                 }
                 super.render(ctx, mouseX, mouseY, delta);
             }
-            @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            @Override public boolean mouseClicked(Click click, boolean doubled) {
                 int x = width / 2 - 200, y = height / 2 - 100, modY = y + 30;
-                for (Module m : ModuleManager.INSTANCE.getModules()) {
-                    if (mouseX >= x + 15 && mouseX <= x + 100 && mouseY >= modY - 2 && mouseY <= modY + 10) { m.toggle(); return true; }
+                for (com.dildo.client.module.Module m : ModuleManager.INSTANCE.getModules()) {
+                    if (click.x() >= x + 15 && click.x() <= x + 100 && click.y() >= modY - 2 && click.y() <= modY + 10) { m.toggle(); return true; }
                     modY += 15;
                 }
-                return super.mouseClicked(mouseX, mouseY, button);
+                return super.mouseClicked(click, doubled);
             }
             @Override public boolean shouldPause() { return false; }
         }'''
@@ -222,13 +221,10 @@ jobs:
             with open(path, 'w') as f:
                 f.write(content)
         "
-        
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
-      
     - name: Build with Gradle
       run: gradle build
-      
     - name: Upload Jar
       uses: actions/upload-artifact@v4
       with:
