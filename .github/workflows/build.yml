@@ -53,7 +53,7 @@ jobs:
             @Override
             public void onInitializeClient() {
                 ModuleManager.INSTANCE.init();
-                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.MISC_CATEGORY));
+                openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(\"key.dildoclient.gui\", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
                     if (openGui.wasPressed()) client.setScreen(new DildoGUI());
                     EventBus.post(new TickEvent());
@@ -100,13 +100,13 @@ jobs:
         import java.util.*;
         public final class ModuleManager {
             public static final ModuleManager INSTANCE = new ModuleManager();
-            private final List<Module> modules = new ArrayList<>();
+            private final List<com.dildo.client.module.Module> modules = new ArrayList<>();
             public void init() {
                 register(new SpearFly()); register(new Flight()); register(new BunnyHop());
                 register(new DildoReach()); register(new CustomSky());
             }
-            private void register(Module m) { modules.add(m); }
-            public List<Module> getModules() { return modules; }
+            private void register(com.dildo.client.module.Module m) { modules.add(m); }
+            public List<com.dildo.client.module.Module> getModules() { return modules; }
         }''',
         
         'src/main/java/com/dildo/client/module/modules/movement/SpearFly.java': '''package com.dildo.client.module.modules.movement;
@@ -205,7 +205,7 @@ jobs:
             @Override public boolean mouseClicked(Click click, boolean doubled) {
                 int x = width / 2 - 200, y = height / 2 - 100, modY = y + 30;
                 for (com.dildo.client.module.Module m : ModuleManager.INSTANCE.getModules()) {
-                    if (click.x() >= x + 15 && click.x() <= x + 100 && click.y() >= modY - 2 && click.y() <= modY + 10) { m.toggle(); return true; }
+                    if (click.x >= x + 15 && click.x <= x + 100 && click.y >= modY - 2 && click.y <= modY + 10) { m.toggle(); return true; }
                     modY += 15;
                 }
                 return super.mouseClicked(click, doubled);
